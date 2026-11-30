@@ -12,7 +12,7 @@ from pathlib import Path
 ASSETS = Path(__file__).resolve().parent / "assets"
 ICON = ASSETS / "app.ico"
 ICON_PNG = ASSETS / "app.png"
-APP_USER_MODEL_ID = "Anna.InkTide.Launcher"
+APP_USER_MODEL_ID = "Anna.QQBotBox.Launcher"
 
 # 终端黑客风：近黑底 + 矩阵绿
 COLORS = {

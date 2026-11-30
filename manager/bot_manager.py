@@ -716,7 +716,7 @@ class BotConsole(tk.Tk):
 
         LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-        self.title("InkTide // CTRL")
+        self.title("QQ机器人盒子")
         self.geometry("1020x800")
         self.minsize(880, 680)
         self.configure(bg=COLORS["bg"])
@@ -777,7 +777,7 @@ class BotConsole(tk.Tk):
         titles.pack(side="left", fill="x", expand=True)
         tk.Label(
             titles,
-            text=">> InkTide / 控制台",
+            text=">> 控制台",
             font=theme_font(15, bold=True),
             fg=COLORS["accent"],
             bg=COLORS["bg"],
@@ -2210,7 +2210,7 @@ def main() -> None:
 
         _log("launcher start")
         root = tk.Tk()
-        root.title("InkTide // BOOT")
+        root.title("QQ机器人盒子")
         root.geometry("480x440")
         root.configure(bg=COLORS["bg"])
         style_window(root)

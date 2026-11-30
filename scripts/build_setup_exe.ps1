@@ -1,4 +1,4 @@
-# Build dist/InkTide-Setup.exe with PyInstaller
+# Build dist/QQBotBox-Setup.exe with PyInstaller
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
@@ -7,7 +7,7 @@ $Dist = Join-Path $Root "dist"
 $Zip = Join-Path $Dist "payload.zip"
 $SetupPy = Join-Path $Root "installer\setup_gui.py"
 $Ico = Join-Path $Root "manager\assets\app.ico"
-$OutName = "InkTide-Setup"
+$OutName = "QQBotBox-Setup"
 
 if (-not (Test-Path $Zip)) {
     Write-Host "Missing payload.zip, preparing..." -ForegroundColor Yellow

@@ -29,7 +29,7 @@ function Download-WithMirrors([string]$Url, [string]$OutFile) {
         $u = if ($m) { "$m$Url" } else { $Url }
         try {
             Write-Host "  下载: $u"
-            Invoke-WebRequest -Uri $u -OutFile $OutFile -TimeoutSec 180 -UserAgent "InkTideSetup"
+            Invoke-WebRequest -Uri $u -OutFile $OutFile -TimeoutSec 180 -UserAgent "QQBotBoxSetup"
             if ((Test-Path $OutFile) -and ((Get-Item $OutFile).Length -gt 1000)) { return $true }
         } catch {
             Write-Host "  失败: $($_.Exception.Message)" -ForegroundColor DarkYellow
@@ -50,7 +50,7 @@ function Ensure-Uv {
                 [System.Environment]::GetEnvironmentVariable("Path", "User")
 }
 
-Write-Host "=== InkTide 依赖安装（JM + 鸣潮 + SnowLuma）===" -ForegroundColor Cyan
+Write-Host "=== QQ机器人盒子 依赖安装（JM + 鸣潮 + SnowLuma）===" -ForegroundColor Cyan
 Write-Host "仓库根目录: $Root"
 
 if (-not (Ensure-Command "git")) { throw "需要 Git，请先安装 https://git-scm.com/" }

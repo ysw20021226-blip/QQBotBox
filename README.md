@@ -1,4 +1,4 @@
-# 墨潮 InkTide
+# QQ机器人盒子
 
 QQ 群机器人一键启动器：**禁漫（JM）** + **鸣潮**。  
 带图形向导和控制台，装好依赖后点几下就能跑。
@@ -22,10 +22,10 @@ QQ 群机器人一键启动器：**禁漫（JM）** + **鸣潮**。
 ## 普通用户：用安装包（推荐）
 
 1. 本机先有：**Git**、**Python 3.10–3.12**、**PC QQ**  
-2. 打开 [Releases](https://github.com/ysw20021226-blip/InkTide/releases) 下载 **`InkTide-Setup.exe`**  
+2. 打开 [Releases](https://github.com/ysw20021226-blip/QQBotBox/releases) 下载 **`QQBotBox-Setup.exe`**  
 3. 运行安装包 → 选安装目录 → 自动装 JM / 鸣潮 / SnowLuma，并生成桌面快捷方式  
 4. 用 **PC QQ 登录机器人号**（保持在线）  
-5. 双击桌面 **InkTide** → 按向导：选功能 → 登录/加载 QQ → 进控制台  
+5. 双击桌面 **QQ机器人盒子** → 按向导：选功能 → 登录/加载 QQ → 进控制台  
 
 安装包只在 Releases 提供，不塞进源码目录。
 
@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\create_desktop_shortcut.ps1
    - `manager/secrets.example.json` → `secrets.json`  
    - `bot/.env.example` → `.env.prod`  
 2. PC QQ 登录机器人号  
-3. 双击桌面 **InkTide**，走完向导三步  
+3. 双击桌面 **QQ机器人盒子**，走完向导三步  
 
 打包给别人用的安装包：
 
@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare_release_payload.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\build_setup_exe.ps1
 ```
 
-产物：`dist/InkTide-Setup.exe`
+产物：`dist/QQBotBox-Setup.exe`
 
 ---
 

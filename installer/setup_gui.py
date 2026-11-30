@@ -51,7 +51,7 @@ def _find_payload() -> Path:
 class InstallerApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("InkTide 墨潮 - 安装")
+        self.title("QQ机器人盒子 - 安装")
         self.geometry("560x420")
         self.resizable(False, False)
         self.configure(bg=COLORS["bg"])
@@ -66,7 +66,7 @@ class InstallerApp(tk.Tk):
 
         tk.Label(
             box,
-            text="安装 InkTide 墨潮",
+            text="安装 QQ机器人盒子",
             font=("Segoe UI Semibold", 16),
             fg=COLORS["text"],
             bg=COLORS["bg"],
