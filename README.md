@@ -67,6 +67,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_setup_exe.ps1
 2. **登录** — 启动协议端，选要加载的 QQ，打开登录页  
 3. **控制台** — 看服务是否在跑、开关群功能、打开登录页、看日志  
 
+控制台右上角 **⚙ 设置 → 卸载**：可删除安装目录、下载缓存、运行记录、桌面快捷方式及相关 SnowLuma 目录（不影响 PC QQ）。
+
 更细的部署说明见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。
 
 ---

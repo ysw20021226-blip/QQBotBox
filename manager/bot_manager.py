@@ -792,10 +792,13 @@ class BotConsole(tk.Tk):
             fg=COLORS["muted"],
             bg=COLORS["bg"],
         ).pack(anchor="w", pady=(2, 0))
+        right = tk.Frame(header, bg=COLORS["bg"])
+        right.pack(side="right", anchor="n")
         self.time_lbl = tk.Label(
-            header, text="", font=theme_mono(9), fg=COLORS["faint"], bg=COLORS["bg"]
+            right, text="", font=theme_mono(9), fg=COLORS["faint"], bg=COLORS["bg"]
         )
-        self.time_lbl.pack(side="right", anchor="n")
+        self.time_lbl.pack(anchor="e")
+        self._btn(right, "⚙ 设置", self._open_settings, small=True).pack(anchor="e", pady=(6, 0))
 
         # 服务状态：紧凑单行，不再用大卡片
         svc = tk.Frame(
@@ -1197,9 +1200,10 @@ class BotConsole(tk.Tk):
         command,
         accent: bool = False,
         small: bool = False,
+        ghost: bool = False,
     ):
         """操作按钮（圆角）。"""
-        return theme_button(parent, text, command, accent=accent, small=small)
+        return theme_button(parent, text, command, accent=accent, small=small, ghost=ghost)
 
     def append_log(self, channel: str, line: str, tag: str = "") -> None:
         """追加到统一运行日志（channel 仅作来源标记）。"""
@@ -2175,6 +2179,113 @@ class BotConsole(tk.Tk):
             self.append_log("napcat", "停止流程结束", "meta")
         finally:
             self._busy_lock.release()
+
+    def _open_settings(self) -> None:
+        """设置弹窗（卸载等）。"""
+        win = tk.Toplevel(self)
+        win.title("设置")
+        win.geometry("420x320")
+        win.resizable(False, False)
+        win.configure(bg=COLORS["bg"])
+        win.transient(self)
+        style_window(win)
+        try:
+            win.grab_set()
+        except Exception:
+            pass
+
+        box = tk.Frame(win, bg=COLORS["bg"])
+        box.pack(fill="both", expand=True, padx=22, pady=18)
+        tk.Label(
+            box,
+            text=">> 设置",
+            font=theme_font(14, bold=True),
+            fg=COLORS["accent"],
+            bg=COLORS["bg"],
+        ).pack(anchor="w")
+        tk.Label(
+            box,
+            text="// 卸载会删除本机相关程序、缓存与记录，不可恢复。",
+            font=theme_font(9),
+            fg=COLORS["muted"],
+            bg=COLORS["bg"],
+            wraplength=360,
+            justify="left",
+        ).pack(anchor="w", pady=(6, 16))
+
+        danger = tk.Frame(
+            box, bg=COLORS["panel"], highlightbackground=COLORS["border"], highlightthickness=1
+        )
+        danger.pack(fill="x")
+        inner = tk.Frame(danger, bg=COLORS["panel"])
+        inner.pack(fill="x", padx=14, pady=12)
+        tk.Label(
+            inner,
+            text="卸载 QQ机器人盒子",
+            font=theme_font(11, bold=True),
+            fg=COLORS["bad"],
+            bg=COLORS["panel"],
+        ).pack(anchor="w")
+        tk.Label(
+            inner,
+            text="删除安装目录、下载内容、运行记录、桌面快捷方式，\n以及配置中的 SnowLuma 目录（若存在）。不影响 PC QQ。",
+            font=theme_font(9),
+            fg=COLORS["muted"],
+            bg=COLORS["panel"],
+            justify="left",
+        ).pack(anchor="w", pady=(6, 10))
+        self._btn(inner, "卸载并删除全部数据", self._confirm_uninstall, small=True).pack(
+            anchor="w"
+        )
+
+        theme_button(box, "关闭", win.destroy, ghost=True).pack(anchor="e", pady=(16, 0))
+
+    def _confirm_uninstall(self) -> None:
+        """二次确认后执行彻底卸载。"""
+        from uninstall import (
+            collect_uninstall_targets,
+            desktop_shortcut_paths,
+            format_plan,
+            schedule_uninstall_after_exit,
+        )
+
+        targets = collect_uninstall_targets(ROOT, self.cfg)
+        shortcuts = desktop_shortcut_paths()
+        plan = format_plan(targets, shortcuts)
+        if not messagebox.askyesno(
+            "确认卸载",
+            plan + "\n\n确定要卸载吗？",
+            parent=self,
+            icon="warning",
+        ):
+            return
+        if not messagebox.askyesno(
+            "最后确认",
+            "真的删除以上全部内容？此操作不可撤销。",
+            parent=self,
+            icon="warning",
+        ):
+            return
+
+        try:
+            # 先停服务（不弹确认框）
+            self.append_log("napcat", "卸载：正在停止服务…", "warn")
+            for name in ("napcat", "snowluma", "nonebot", "gsuid_core"):
+                try:
+                    self._stop_service(name)
+                except Exception:
+                    pass
+            set_prevent_sleep(False)
+            schedule_uninstall_after_exit(root=ROOT, cfg=self.cfg, delay_sec=2.5)
+            messagebox.showinfo(
+                "卸载已开始",
+                "将在关闭后清理文件。窗口即将退出。",
+                parent=self,
+            )
+            self._stopping = True
+            self.destroy()
+        except Exception as e:
+            messagebox.showerror("卸载失败", str(e), parent=self)
 
     def on_close(self) -> None:
         """关闭窗口。"""
