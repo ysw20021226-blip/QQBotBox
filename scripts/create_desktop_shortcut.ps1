@@ -3,11 +3,10 @@ $Root = Split-Path -Parent $PSScriptRoot
 $pyw = Join-Path $Root "bot\.venv\Scripts\pythonw.exe"
 $script = Join-Path $Root "manager\bot_manager.py"
 $srcIco = Join-Path $Root "manager\assets\app.ico"
-$stableDir = Join-Path $env:LOCALAPPDATA "QQBot"
+$stableDir = Join-Path $env:LOCALAPPDATA "InkTide"
 $ico = Join-Path $stableDir "app.ico"
 $desktop = [Environment]::GetFolderPath("Desktop")
-# 用 ASCII 名，避免和桌面上的「qq机器人」文件夹撞名导致快捷方式看不见
-$lnkPath = Join-Path $desktop "QQBot.lnk"
+$lnkPath = Join-Path $desktop "InkTide.lnk"
 
 if (-not (Test-Path $script)) { throw "Missing bot_manager.py" }
 if (-not (Test-Path $srcIco)) { throw "Missing app.ico" }
@@ -22,10 +21,16 @@ $s = $w.CreateShortcut($lnkPath)
 $s.TargetPath = $target
 $s.Arguments = "`"$script`""
 $s.WorkingDirectory = $Root
-$s.Description = "QQBOT // CTRL"
+$s.Description = "InkTide · 墨潮"
 $s.WindowStyle = 1
 $s.IconLocation = ($ico + ",0")
 $s.Save()
+
+# 清理旧名快捷方式
+foreach ($old in @("QQBot.lnk", "QQBOT启动器.lnk")) {
+    $p = Join-Path $desktop $old
+    if (Test-Path $p) { Remove-Item $p -Force }
+}
 
 Write-Host "Created $lnkPath"
 Write-Host "Target  $target"

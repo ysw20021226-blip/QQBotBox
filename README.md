@@ -1,67 +1,96 @@
-# QQ 群机器人
+# 墨潮 InkTide
 
-基于**SnowLuma / NapCat** 开发
-目前提供早柚（鸣潮）和JM查询两套功能
+QQ 群机器人一键启动器：**禁漫（JM）** + **鸣潮**。  
+带图形向导和控制台，装好依赖后点几下就能跑。
 
-第三方核心**不塞进本仓库**，自带脚本安装。
+> 个人数据（密码、群开关、XP 记录等）只留在本机，不会进仓库。
 
-## 目录
+---
 
+## 能做什么
+
+| 模块 | 作用 |
+|------|------|
+| **禁漫 JM** | 群里搜本、看本、日榜、XP 记录等（NoneBot 插件） |
+| **鸣潮** | 查面板、体力等（早柚 gsuid_core + WutheringWavesUID） |
+| **启动器** | 选链路、登录机器人 QQ、看服务状态、按群开关功能 |
+
+链路默认 **SnowLuma**（也可用 NapCat）。不包含 AI 陪伴。
+
+---
+
+## 普通用户：用安装包（推荐）
+
+1. 本机先有：**Git**、**Python 3.10–3.12**、**PC QQ**  
+2. 打开 [Releases](https://github.com/ysw20021226-blip/InkTide/releases) 下载 **`InkTide-Setup.exe`**  
+3. 运行安装包 → 选安装目录 → 自动装 JM / 鸣潮 / SnowLuma，并生成桌面快捷方式  
+4. 用 **PC QQ 登录机器人号**（保持在线）  
+5. 双击桌面 **InkTide** → 按向导：选功能 → 登录/加载 QQ → 进控制台  
+
+安装包只在 Releases 提供，不塞进源码目录。
+
+---
+
+## 开发者：从源码跑
+
+```powershell
+# 装依赖（JM + 鸣潮插件 + SnowLuma）
+powershell -ExecutionPolicy Bypass -File .\scripts\setup_deps.ps1
+
+# 桌面快捷方式
+powershell -ExecutionPolicy Bypass -File .\scripts\create_desktop_shortcut.ps1
 ```
-├── bot/                 # NoneBot2 + 自研插件（JM、群范围等）
-├── manager/             # 启动器 GUI + 配置模板
-├── scripts/             # 依赖安装、桌面快捷方式
-├── docs/DEPLOY.md       # 部署说明
-├── napcat/README.md     # NapCat 放置说明（二进制外置）
-└── gsuid_core/README.md # 早柚拉取说明（代码外置）
-```
 
-## 给普通用户（推荐）
+然后：
 
-公开分发以 **安装包** 为主（GitHub Releases 里的 `QQBot-Setup.exe`）：
+1. 复制配置模板并按需填写  
+   - `manager/config.example.json` → `config.json`  
+   - `manager/secrets.example.json` → `secrets.json`  
+   - `bot/.env.example` → `.env.prod`  
+2. PC QQ 登录机器人号  
+3. 双击桌面 **InkTide**，走完向导三步  
 
-1. 本机先有 **Git、Python 3.10–3.12、PC QQ**  
-2. 运行安装包 → 选目录 → **自动安装 JM / 鸣潮 / SnowLuma** 并生成桌面快捷方式  
-3. 用 PC QQ 登录机器人号 → 双击桌面 **QQ机器人** 走启动向导  
-
-本机开发者打包安装包：
+打包给别人用的安装包：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\prepare_release_payload.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\build_setup_exe.ps1
 ```
 
-产物在 `dist/QQBot-Setup.exe`（含程序包，不含密钥与 AI 人设）。
+产物：`dist/InkTide-Setup.exe`
 
-## 从源码安装（开发者）
+---
 
-1. 安装 Git、Python 3.10–3.12、[uv](https://github.com/astral-sh/uv)
-2. 克隆本仓库后执行：
+## 启动向导在干什么
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\setup_deps.ps1
-powershell -ExecutionPolicy Bypass -File .\scripts\create_desktop_shortcut.ps1
+1. **选择** — SnowLuma / NapCat，勾选 JM、鸣潮  
+2. **登录** — 启动协议端，选要加载的 QQ，打开登录页  
+3. **控制台** — 看服务是否在跑、开关群功能、打开登录页、看日志  
+
+更细的部署说明见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。
+
+---
+
+## 目录（源码）
+
+```
+bot/         NoneBot2 + JM / 群范围等插件
+manager/     启动器 GUI、配置模板
+scripts/     依赖安装、快捷方式、打安装包
+installer/   Setup 向导源码
+docs/        部署说明
 ```
 
-3. 安装并配置 **SnowLuma**（推荐），反向 WS：`ws://127.0.0.1:18080/onebot/v11/ws`
-4. 编辑 `bot/.env.prod`、`manager/config.json`（可从 `*.example` 复制）
-5. 双击桌面 **QQ机器人**，按向导走完三步
+`gsuid_core`、NapCat、SnowLuma 本体由脚本拉取，不进本仓库。
 
-桌面快捷方式走无黑窗启动（`start_launcher.vbs`）。异常只写入 `manager/logs/launcher.log`。
+---
 
-## 启动向导流程
+## 安全提醒
 
-1. **弹窗1**：选链路（SnowLuma / NapCat）+ 勾选 JM / 鸣潮 + 填机器人 QQ  
-2. **自动准备**：写入配置；勾了鸣潮则检查/拉取早柚；SnowLuma 写入反向 WS  
-3. **弹窗2**：启动协议端并打开登录页，确认已登录  
-4. **正式界面**：状态监控、启停、群开关（进入后按勾选自动拉服务）
+请勿提交或公开分享：
 
-## 功能说明
+- `manager/secrets.json`、`manager/config.json`  
+- `bot/.env.prod`、`bot/data/`  
+- 本机下载的图集、登录态  
 
-- JM：见项目内 skill / `bot/src/plugins/jm_comic`
-- 鸣潮：见 `docs/DEPLOY.md` 与上游 [WutheringWavesUID](https://github.com/MoonShadow1976/WutheringWavesUID)
-
-## 安全
-
-- 勿提交 `manager/secrets.json`、`bot/.env.prod`、图集下载目录
-- 公开仓库请先脱敏群号与账号
+公开仓库前请脱敏群号与账号。

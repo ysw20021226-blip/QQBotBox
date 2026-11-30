@@ -71,7 +71,7 @@ class Step1Dialog:
         for w in master.winfo_children():
             w.destroy()
 
-        master.title("QQBOT // BOOT · 01")
+        master.title("InkTide // BOOT · 01")
         master.geometry("540x460")
         master.resizable(False, False)
         master.configure(bg=COLORS["bg"])
@@ -181,7 +181,7 @@ class PrepareDialog(tk.Toplevel):
         super().__init__(master)
         self.choice = choice
         self.ok = False
-        self.title("QQBOT // PREPARE")
+        self.title("InkTide // PREPARE")
         self.geometry("540x380")
         self.resizable(False, False)
         self.configure(bg=COLORS["bg"])
@@ -573,7 +573,7 @@ class Step2LoginDialog:
         self._accounts: list[dict] = []
 
         _clear_master(master)
-        master.title("QQBOT // BOOT · 02")
+        master.title("InkTide // BOOT · 02")
         master.geometry("560x520")
         master.resizable(False, False)
         master.configure(bg=COLORS["bg"])

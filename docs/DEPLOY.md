@@ -15,10 +15,10 @@ AI 陪伴桥（feiyu）默认关闭，本仓库不作为发布内容。
 ## 新机器步骤
 
 1. 安装 Git、Python 3.10–3.12、PC QQ  
-2. 运行 `QQBot-Setup.exe`（或源码下执行 `scripts\setup_deps.ps1`）  
+2. 运行 `InkTide-Setup.exe`（或源码下执行 `scripts\setup_deps.ps1`）  
    - 自动：bot+jmcomic（JM）、gsuid_core+WutheringWavesUID（鸣潮）、SnowLuma  
 3. PC QQ 登录机器人号  
-4. 双击桌面「QQ机器人」→ 向导选账号加载 → 进入控制台  
+4. 双击桌面「InkTide」→ 向导选账号加载 → 进入控制台  
 
 `setup_deps.ps1` 会把 `manager/config.json` 里的 `snowluma.homeDir` 写成实际安装路径（已有 `D:\SnowLuma` 则复用，否则用 `%LOCALAPPDATA%\SnowLuma`）。
 

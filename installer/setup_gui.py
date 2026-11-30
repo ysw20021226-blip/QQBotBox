@@ -51,7 +51,7 @@ def _find_payload() -> Path:
 class InstallerApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("QQ 机器人 - 安装")
+        self.title("InkTide 墨潮 - 安装")
         self.geometry("560x420")
         self.resizable(False, False)
         self.configure(bg=COLORS["bg"])
@@ -66,14 +66,14 @@ class InstallerApp(tk.Tk):
 
         tk.Label(
             box,
-            text="安装 QQ 机器人",
+            text="安装 InkTide 墨潮",
             font=("Segoe UI Semibold", 16),
             fg=COLORS["text"],
             bg=COLORS["bg"],
         ).pack(anchor="w")
         tk.Label(
             box,
-            text="将自动安装：启动器、JM（NoneBot+jmcomic）、鸣潮（早柚+插件）、SnowLuma。\n请本机已装 Git、Python 3.10–3.12；PC QQ 需自行安装并登录机器人号。",
+            text="QQ 群机器人启动器：禁漫 JM + 鸣潮。\n将自动安装启动器、JM、鸣潮插件、SnowLuma。\n请本机已装 Git、Python 3.10–3.12；PC QQ 需自行安装并登录机器人号。",
             font=("Segoe UI", 10),
             fg=COLORS["muted"],
             bg=COLORS["bg"],
