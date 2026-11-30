@@ -1,0 +1,6 @@
+{
+  "_comment": "复制为 qq_uid_map.json。QQ号 -> 鸣潮UID。改完后运行「导入鸣潮绑定.bat」",
+  "bot_id": "NoneBot2",
+  "group_id": "你的群号",
+  "bindings": {}
+}

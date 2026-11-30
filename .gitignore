@@ -1,0 +1,53 @@
+# Python
+.venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# 本机密钥与环境（用 *.example 作模板）
+manager/secrets.json
+manager/config.json
+manager/qq_uid_map.json
+manager/logs/
+bot/.env
+bot/.env.*
+!bot/.env.example
+gsuid_core/.env
+.env.local
+
+# 运行时数据 / 缓存（本机保留；示例 / .gitkeep 可提交）
+bot/data/*
+!bot/data/.gitkeep
+!bot/data/*.example.json
+*.log
+jmcomic-download.log
+
+# 第三方依赖本体（安装脚本拉取，勿整仓提交）
+gsuid_core/
+!gsuid_core/README.md
+napcat/
+!napcat/README.md
+SnowLuma/
+**/onebot_*.json
+
+# 肥鱼 / AI 人设（默认不作为发布内容）
+feiyu/
+
+# 系统 / IDE / 本机文件夹图标
+.DS_Store
+Thumbs.db
+.cursor/
+*.swp
+desktop.ini
+
+# 安装包构建产物（Release 只挂 Setup.exe，勿提交整棵 dist）
+dist/
+installer/__pycache__/
+
+# 本机 JM 图集（根目录杂文件夹 / 图片）
+[[]*/
+*配菜*/
+*.webp
+外部资料/

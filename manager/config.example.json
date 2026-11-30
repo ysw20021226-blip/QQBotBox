@@ -1,0 +1,33 @@
+{
+  "bot_qq": "你的机器人QQ号",
+  "protocol": "snowluma",
+  "features": {
+    "jm": true,
+    "ww": true
+  },
+  "auto_start_on_open": false,
+  "paths": {
+    "gsuid_core": "gsuid_core",
+    "bot": "bot",
+    "napcat": "napcat/NapCat.Shell"
+  },
+  "snowluma": {
+    "homeDir": "D:\\SnowLuma",
+    "launcher": "launcher.bat",
+    "webuiPort": 5099,
+    "httpPort": 3000,
+    "wsPort": 3001
+  },
+  "ports": {
+    "gsuid_core": 8766,
+    "nonebot": 18080,
+    "napcat_webui": 6099
+  },
+  "napcat_launcher": "launcher-user.bat",
+  "check_interval_sec": 3,
+  "auto_reconnect_ws": true,
+  "ws_down_restart_sec": 40,
+  "monitor_qq_login": true,
+  "prevent_sleep": true,
+  "auto_relogin": true
+}
