@@ -39,7 +39,9 @@ GROUP_SWITCH_DEFAULTS: dict[str, bool] = {}
 from ui_theme import (
     COLORS,
     button as theme_button,
+    bind_window_memory,
     center_window,
+    place_window,
     font as theme_font,
     mono as theme_mono,
     panel as theme_panel,
@@ -722,7 +724,8 @@ class BotConsole(tk.Tk):
         self.configure(bg=COLORS["bg"])
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         style_window(self)
-        center_window(self, 1020, 800)
+        place_window(self, 1020, 800, key="console")
+        bind_window_memory(self, key="console")
 
         if bool(self.cfg.get("prevent_sleep", True)):
             set_prevent_sleep(True)
@@ -2325,14 +2328,15 @@ def main() -> None:
         root.title("QQ机器人盒子")
         root.configure(bg=COLORS["bg"])
         style_window(root)
-        center_window(root, 540, 460)
+        place_window(root, 540, 460, key="wizard")
+        bind_window_memory(root, key="wizard")
         # 必须先显示主窗口，再开向导（withdraw 会导致「双击没反应」）
         root.deiconify()
         root.lift()
         root.attributes("-topmost", True)
         root.update()
         style_window(root)  # 显示后再刷暗色标题栏 / 任务栏图标
-        center_window(root, 540, 460)
+        place_window(root, 540, 460, key="wizard")
         root.after(150, lambda: root.attributes("-topmost", False))
 
         from wizard import run_wizard

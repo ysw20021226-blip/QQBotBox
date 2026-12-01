@@ -26,13 +26,14 @@ from bot_manager import (
     write_snowluma_webui_auth,
 )
 from ui_theme import (
+    bind_window_memory,
     button as _btn,
-    center_window,
     font as _font,
     label as _label,
     mono as _mono,
     page_header,
     panel as _panel_frame,
+    place_window,
     section_title,
     status_banner,
     step_bar,
@@ -76,7 +77,8 @@ class Step1Dialog:
         master.resizable(False, False)
         master.configure(bg=COLORS["bg"])
         _style_window(master)
-        center_window(master, 540, 460)
+        place_window(master, 540, 460, key="wizard")
+        bind_window_memory(master, key="wizard")
         master.protocol("WM_DELETE_WINDOW", self._cancel)
         _bring_front(master)
 
@@ -188,7 +190,9 @@ class PrepareDialog(tk.Toplevel):
         # 主窗口此时已 withdraw，不要 transient，否则本窗可能一起被藏
         self.grab_set()
         _style_window(self)
-        center_window(self, 560, 440)
+        # 跟主窗口同位置；首次无记忆时居中
+        place_window(self, 560, 440, key="wizard")
+        bind_window_memory(self, key="wizard")
         self.protocol("WM_DELETE_WINDOW", lambda: None)
         _bring_front(self)
 
@@ -222,6 +226,9 @@ class PrepareDialog(tk.Toplevel):
             pady=10,
         )
         self.log.pack(fill="both", expand=True)
+        self._cmd_alive = False
+        self._cmd_t0 = 0.0
+        self._cmd_title = ""
         self._append("准备开始：请保持网络畅通，下载过程可能需要几分钟…")
         self.after(80, self._start)
         self.wait_window(self)
@@ -263,14 +270,31 @@ class PrepareDialog(tk.Toplevel):
         self.ok = False
         self.destroy()
 
+    def _heartbeat(self) -> None:
+        """下载长时间无输出时，状态栏仍显示「还在跑」。"""
+        if not self._cmd_alive:
+            return
+        try:
+            import time
+
+            elapsed = max(0, int(time.time() - self._cmd_t0))
+            title = self._cmd_title or "准备中"
+            self.status.set(f"{title}（已等待 {elapsed}s，请稍候）")
+        except Exception:
+            pass
+        self.after(1000, self._heartbeat)
+
     def _run_cmd(self, args: list[str], *, cwd: Path | None = None, title: str = "") -> int:
         """跑子进程并把 stdout/stderr 实时刷到日志。"""
+        import time
+
         if title:
             self.after(0, lambda t=title: self._set(t))
         flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
         env["GIT_TERMINAL_PROMPT"] = "0"
+        # PowerShell 管道下 Write-Host 容易丢；统一走 -File，脚本已改为 Write-Output
         proc = subprocess.Popen(
             args,
             cwd=str(cwd) if cwd else None,
@@ -283,15 +307,21 @@ class PrepareDialog(tk.Toplevel):
             env=env,
             creationflags=flags,
         )
+        self._cmd_alive = True
+        self._cmd_t0 = time.time()
+        self._cmd_title = title or "执行中"
+        self.after(0, self._heartbeat)
         assert proc.stdout is not None
-        for raw in proc.stdout:
-            line = raw.rstrip("\r\n")
-            if not line:
-                continue
-            # 状态栏显示最近一行（截断），完整进日志
-            short = line if len(line) <= 72 else (line[:69] + "…")
-            self.after(0, lambda L=line, S=short: (self._append(L), self.status.set(S)))
-        return int(proc.wait())
+        try:
+            for raw in proc.stdout:
+                line = raw.rstrip("\r\n")
+                if not line:
+                    continue
+                short = line if len(line) <= 72 else (line[:69] + "…")
+                self.after(0, lambda L=line, S=short: (self._append(L), self.status.set(S)))
+            return int(proc.wait())
+        finally:
+            self._cmd_alive = False
 
     def _run_prepare(self) -> None:
         choice = self.choice
@@ -674,7 +704,8 @@ class Step2LoginDialog:
         master.resizable(False, False)
         master.configure(bg=COLORS["bg"])
         _style_window(master)
-        center_window(master, 560, 520)
+        place_window(master, 560, 520, key="wizard")
+        bind_window_memory(master, key="wizard")
         master.protocol("WM_DELETE_WINDOW", self._cancel)
         _bring_front(master)
 

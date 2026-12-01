@@ -14,9 +14,10 @@ $GhMirrors = @(
     "https://mirror.ghproxy.com/"
 )
 
-function Write-Step([string]$msg) { Write-Host $msg -ForegroundColor Cyan }
-function Write-Ok([string]$msg) { Write-Host $msg -ForegroundColor Green }
-function Write-Skip([string]$msg) { Write-Host $msg -ForegroundColor Yellow }
+# 用 Write-Output：被向导/安装器管道捕获时 Write-Host 常常看不到
+function Write-Step([string]$msg) { Write-Output $msg }
+function Write-Ok([string]$msg) { Write-Output $msg }
+function Write-Skip([string]$msg) { Write-Output $msg }
 
 function Ensure-Command([string]$Name) {
     return [bool](Get-Command $Name -ErrorAction SilentlyContinue)
@@ -28,11 +29,24 @@ function Download-WithMirrors([string]$Url, [string]$OutFile) {
     foreach ($m in $GhMirrors) {
         $u = if ($m) { "$m$Url" } else { $Url }
         try {
-            Write-Host "  下载: $u"
-            Invoke-WebRequest -Uri $u -OutFile $OutFile -TimeoutSec 180 -UserAgent "QQBotBoxSetup"
-            if ((Test-Path $OutFile) -and ((Get-Item $OutFile).Length -gt 1000)) { return $true }
+            Write-Output "  下载: $u"
+            Write-Output "  （大文件可能要几分钟，请耐心等待…）"
+            # 优先 curl：有进度条/更易管道可见；没有再退回 IWR
+            $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+            if ($curl) {
+                & curl.exe -L --connect-timeout 30 --max-time 600 -A "QQBotBoxSetup" -o $OutFile $u
+                if ($LASTEXITCODE -ne 0) { throw "curl 退出码 $LASTEXITCODE" }
+            } else {
+                Invoke-WebRequest -Uri $u -OutFile $OutFile -TimeoutSec 600 -UserAgent "QQBotBoxSetup"
+            }
+            if ((Test-Path $OutFile) -and ((Get-Item $OutFile).Length -gt 1000)) {
+                $mb = [math]::Round(((Get-Item $OutFile).Length / 1MB), 2)
+                Write-Output "  下载完成: ${mb} MB"
+                return $true
+            }
+            Write-Output "  文件过小或缺失，换镜像重试…"
         } catch {
-            Write-Host "  失败: $($_.Exception.Message)" -ForegroundColor DarkYellow
+            Write-Output "  失败: $($_.Exception.Message)"
         }
     }
     return $false
@@ -44,14 +58,14 @@ function Ensure-Uv {
     try {
         irm https://astral.sh/uv/install.ps1 | iex
     } catch {
-        Write-Host "uv 安装失败，将尽量用 python -m venv / pip：$($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Output "uv 安装失败，将尽量用 python -m venv / pip：$($_.Exception.Message)"
     }
     $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
                 [System.Environment]::GetEnvironmentVariable("Path", "User")
 }
 
-Write-Host "=== QQ机器人盒子 依赖安装（JM + 鸣潮 + SnowLuma）===" -ForegroundColor Cyan
-Write-Host "仓库根目录: $Root"
+Write-Output "=== QQ机器人盒子 依赖安装（JM + 鸣潮 + SnowLuma）==="
+Write-Output "仓库根目录: $Root"
 
 if (-not (Ensure-Command "git")) { throw "需要 Git，请先安装 https://git-scm.com/" }
 if (-not (Ensure-Command "python")) { throw "需要 Python 3.10–3.12，并加入 PATH" }
@@ -88,7 +102,7 @@ if (-not (Test-Path $venvPy)) {
 Write-Step "[安装] jmcomic（JM 下载 CLI）→ bot/.venv …"
 & $venvPip install -U "jmcomic" | Out-Host
 $jmv = Join-Path $bot ".venv\Scripts\jmv.exe"
-if (Test-Path $jmv) { Write-Ok "[完成] jmv: $jmv" } else { Write-Host "[警告] 未找到 jmv.exe，JM 下载可能失败" -ForegroundColor Yellow }
+if (Test-Path $jmv) { Write-Ok "[完成] jmv: $jmv" } else { Write-Output "[警告] 未找到 jmv.exe，JM 下载可能失败" }
 
 # ---------- 鸣潮：gsuid_core + WutheringWavesUID ----------
 $core = Join-Path $Root "gsuid_core"
@@ -104,13 +118,13 @@ if (Test-Path $coreGit) {
 if ($needCloneCore) {
     Write-Step "[克隆] gsuid_core …"
     if (Test-Path $core) { Remove-Item $core -Recurse -Force }
-    git clone --depth 1 https://github.com/GenshinUID/gsuid_core.git $core
+    git clone --progress --depth 1 https://github.com/GenshinUID/gsuid_core.git $core
 }
 if (Test-Path (Join-Path $core "pyproject.toml")) {
     Write-Step "[同步] gsuid_core uv sync …"
     Push-Location $core
     try {
-        if (Ensure-Command "uv") { uv sync } else { Write-Host "无 uv，跳过 sync（请手动安装早柚依赖）" -ForegroundColor Yellow }
+        if (Ensure-Command "uv") { uv sync } else { Write-Output "无 uv，跳过 sync（请手动安装早柚依赖）" }
     } finally {
         Pop-Location
     }
@@ -127,7 +141,7 @@ if (Test-Path (Join-Path $ww ".git")) {
 } else {
     Write-Step "[克隆] WutheringWavesUID（鸣潮）…"
     if (Test-Path $ww) { Remove-Item $ww -Recurse -Force }
-    git clone --depth 1 https://github.com/MoonShadow1976/WutheringWavesUID.git $ww
+    git clone --progress --depth 1 https://github.com/MoonShadow1976/WutheringWavesUID.git $ww
     Write-Ok "[完成] WutheringWavesUID"
 }
 
@@ -220,11 +234,11 @@ if (Test-Path $cfg) {
         Set-Content -Path $cfg -Value $json -Encoding UTF8
         Write-Ok "[写入] config.json snowluma.homeDir = $snowHome"
     } catch {
-        Write-Host "写入 config.json 失败：$($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Output "写入 config.json 失败：$($_.Exception.Message)"
     }
 }
 
-Write-Host ""
+Write-Output ""
 Write-Ok "依赖安装完成。"
-Write-Host "接下来：安装/登录 PC QQ → 双击桌面「QQ机器人」走向导（选账号并加载）。"
-Write-Host "SnowLuma: $snowHome"
+Write-Output "接下来：安装/登录 PC QQ → 双击桌面「QQ机器人」走向导（选账号并加载）。"
+Write-Output "SnowLuma: $snowHome"

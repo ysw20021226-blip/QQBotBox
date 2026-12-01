@@ -10,6 +10,7 @@
 manager/secrets.json
 manager/config.json
 manager/qq_uid_map.json
+manager/ui_state.json
 manager/logs/
 bot/.env
 bot/.env.*

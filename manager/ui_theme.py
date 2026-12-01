@@ -54,11 +54,10 @@ def mono(size: int = 9) -> tuple:
 
 
 def center_window(win: tk.Misc, width: int | None = None, height: int | None = None) -> None:
-    """把窗口放到屏幕中央（避免每次出现在左上角）。"""
+    """把窗口放到屏幕中央（仅用于首次/无记忆位置）。"""
     try:
         win.update_idletasks()  # type: ignore[attr-defined]
         if width is None or height is None:
-            # geometry 已设时用当前尺寸；否则用请求尺寸
             w = width or max(int(win.winfo_width()), int(win.winfo_reqwidth()), 1)  # type: ignore[attr-defined]
             h = height or max(int(win.winfo_height()), int(win.winfo_reqheight()), 1)  # type: ignore[attr-defined]
         else:
@@ -68,6 +67,111 @@ def center_window(win: tk.Misc, width: int | None = None, height: int | None = N
         x = max(0, (sw - w) // 2)
         y = max(0, (sh - h) // 2)
         win.geometry(f"{w}x{h}+{x}+{y}")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+
+def _ui_state_path() -> Path:
+    return Path(__file__).resolve().parent / "ui_state.json"
+
+
+def load_ui_state() -> dict:
+    path = _ui_state_path()
+    if not path.exists():
+        return {}
+    try:
+        import json
+
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_ui_state(data: dict) -> None:
+    try:
+        import json
+
+        _ui_state_path().write_text(
+            json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+
+
+def place_window(
+    win: tk.Misc,
+    width: int,
+    height: int,
+    *,
+    key: str = "main",
+) -> None:
+    """第一次居中；之后恢复用户拖到的位置（尺寸仍用本次请求值）。"""
+    try:
+        win.update_idletasks()  # type: ignore[attr-defined]
+        geo = (load_ui_state().get("windows") or {}).get(key)
+        if isinstance(geo, dict) and "x" in geo and "y" in geo:
+            sw = int(win.winfo_screenwidth())  # type: ignore[attr-defined]
+            sh = int(win.winfo_screenheight())  # type: ignore[attr-defined]
+            x = int(geo["x"])
+            y = int(geo["y"])
+            # 防止完全拖出屏幕
+            x = max(0, min(x, max(0, sw - 80)))
+            y = max(0, min(y, max(0, sh - 80)))
+            win.geometry(f"{width}x{height}+{x}+{y}")  # type: ignore[attr-defined]
+        else:
+            center_window(win, width, height)
+    except Exception:
+        center_window(win, width, height)
+
+
+def bind_window_memory(win: tk.Misc, *, key: str = "main") -> None:
+    """拖动/关闭时记住窗口位置，下次 place_window 复用。"""
+    after_id: dict[str, str | None] = {"id": None}
+
+    def persist(_event: object | None = None) -> None:
+        try:
+            if str(win.winfo_exists()) == "0":  # type: ignore[attr-defined]
+                return
+            win.update_idletasks()  # type: ignore[attr-defined]
+            if int(win.winfo_viewable()) == 0:  # type: ignore[attr-defined]
+                return
+            x = int(win.winfo_x())  # type: ignore[attr-defined]
+            y = int(win.winfo_y())  # type: ignore[attr-defined]
+            w = int(win.winfo_width())  # type: ignore[attr-defined]
+            h = int(win.winfo_height())  # type: ignore[attr-defined]
+            if w < 50 or h < 50:
+                return
+            state = load_ui_state()
+            wins = state.setdefault("windows", {})
+            if not isinstance(wins, dict):
+                wins = {}
+                state["windows"] = wins
+            wins[key] = {"x": x, "y": y, "w": w, "h": h}
+            save_ui_state(state)
+        except Exception:
+            pass
+
+    def on_configure(event: object) -> None:
+        widget = getattr(event, "widget", None)
+        if widget is not win:
+            return
+        old = after_id.get("id")
+        if old:
+            try:
+                win.after_cancel(old)  # type: ignore[attr-defined]
+            except Exception:
+                pass
+        after_id["id"] = win.after(280, persist)  # type: ignore[attr-defined]
+
+    def on_destroy(event: object) -> None:
+        if getattr(event, "widget", None) is win:
+            persist()
+
+    try:
+        win.bind("<Configure>", on_configure, add="+")  # type: ignore[attr-defined]
+        win.bind("<Destroy>", on_destroy, add="+")  # type: ignore[attr-defined]
     except Exception:
         pass
 
