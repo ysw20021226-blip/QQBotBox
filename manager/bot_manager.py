@@ -39,6 +39,7 @@ GROUP_SWITCH_DEFAULTS: dict[str, bool] = {}
 from ui_theme import (
     COLORS,
     button as theme_button,
+    center_window,
     font as theme_font,
     mono as theme_mono,
     panel as theme_panel,
@@ -717,11 +718,11 @@ class BotConsole(tk.Tk):
         LOG_DIR.mkdir(parents=True, exist_ok=True)
 
         self.title("QQ机器人盒子")
-        self.geometry("1020x800")
         self.minsize(880, 680)
         self.configure(bg=COLORS["bg"])
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         style_window(self)
+        center_window(self, 1020, 800)
 
         if bool(self.cfg.get("prevent_sleep", True)):
             set_prevent_sleep(True)
@@ -2184,11 +2185,11 @@ class BotConsole(tk.Tk):
         """设置弹窗（卸载等）。"""
         win = tk.Toplevel(self)
         win.title("设置")
-        win.geometry("420x320")
         win.resizable(False, False)
         win.configure(bg=COLORS["bg"])
         win.transient(self)
         style_window(win)
+        center_window(win, 420, 320)
         try:
             win.grab_set()
         except Exception:
@@ -2322,15 +2323,16 @@ def main() -> None:
         _log("launcher start")
         root = tk.Tk()
         root.title("QQ机器人盒子")
-        root.geometry("480x440")
         root.configure(bg=COLORS["bg"])
         style_window(root)
+        center_window(root, 540, 460)
         # 必须先显示主窗口，再开向导（withdraw 会导致「双击没反应」）
         root.deiconify()
         root.lift()
         root.attributes("-topmost", True)
         root.update()
         style_window(root)  # 显示后再刷暗色标题栏 / 任务栏图标
+        center_window(root, 540, 460)
         root.after(150, lambda: root.attributes("-topmost", False))
 
         from wizard import run_wizard

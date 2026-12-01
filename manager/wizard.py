@@ -27,6 +27,7 @@ from bot_manager import (
 )
 from ui_theme import (
     button as _btn,
+    center_window,
     font as _font,
     label as _label,
     mono as _mono,
@@ -72,10 +73,10 @@ class Step1Dialog:
             w.destroy()
 
         master.title("QQ机器人盒子 · 选择")
-        master.geometry("540x460")
         master.resizable(False, False)
         master.configure(bg=COLORS["bg"])
         _style_window(master)
+        center_window(master, 540, 460)
         master.protocol("WM_DELETE_WINDOW", self._cancel)
         _bring_front(master)
 
@@ -175,31 +176,40 @@ class Step1Dialog:
 
 
 class PrepareDialog(tk.Toplevel):
-    """按选择下载/生成配置（带进度）。"""
+    """按选择下载/生成配置（带实时日志与进度条）。"""
 
     def __init__(self, master: tk.Tk, choice: dict) -> None:
         super().__init__(master)
         self.choice = choice
         self.ok = False
         self.title("QQ机器人盒子 · 准备中")
-        self.geometry("540x380")
         self.resizable(False, False)
         self.configure(bg=COLORS["bg"])
         # 主窗口此时已 withdraw，不要 transient，否则本窗可能一起被藏
         self.grab_set()
         _style_window(self)
+        center_window(self, 560, 440)
         self.protocol("WM_DELETE_WINDOW", lambda: None)
         _bring_front(self)
 
         box = tk.Frame(self, bg=COLORS["bg"])
         box.pack(fill="both", expand=True, padx=28, pady=24)
-        page_header(box, "正在准备环境", "INSTALL / UPDATE DEPS · 请稍候")
-        self.status = tk.StringVar(value="开始")
-        status_banner(box, self.status, kind="ok").pack(fill="x", pady=(0, 12))
+        page_header(box, "正在准备环境", "首次会联网下载，下方会滚动显示进度")
+        self.status = tk.StringVar(value="正在启动准备任务…")
+        status_banner(box, self.status, kind="ok").pack(fill="x", pady=(0, 8))
+
+        from tkinter import ttk
+
+        self.bar = ttk.Progressbar(box, mode="indeterminate", length=480)
+        self.bar.pack(fill="x", pady=(0, 10))
+        try:
+            self.bar.start(12)
+        except Exception:
+            pass
 
         self.log = tk.Text(
             box,
-            height=10,
+            height=12,
             wrap="word",
             bg=COLORS["panel"],
             fg=COLORS["text"],
@@ -212,16 +222,18 @@ class PrepareDialog(tk.Toplevel):
             pady=10,
         )
         self.log.pack(fill="both", expand=True)
-        self.after(100, self._start)
+        self._append("准备开始：请保持网络畅通，下载过程可能需要几分钟…")
+        self.after(80, self._start)
         self.wait_window(self)
 
     def _append(self, line: str) -> None:
         self.log.insert("end", line + "\n")
         self.log.see("end")
 
-    def _set(self, text: str) -> None:
+    def _set(self, text: str, *, log: bool = True) -> None:
         self.status.set(text)
-        self._append(text)
+        if log:
+            self._append(text)
 
     def _start(self) -> None:
         threading.Thread(target=self._worker, daemon=True).start()
@@ -230,15 +242,56 @@ class PrepareDialog(tk.Toplevel):
         try:
             self._run_prepare()
             self.ok = True
-            self.after(0, self.destroy)
+            self.after(0, self._finish_ok)
         except Exception as e:
             self.after(0, lambda: self._fail(str(e)))
 
+    def _finish_ok(self) -> None:
+        try:
+            self.bar.stop()
+        except Exception:
+            pass
+        self.destroy()
+
     def _fail(self, err: str) -> None:
+        try:
+            self.bar.stop()
+        except Exception:
+            pass
         self._set(f"失败：{err}")
         messagebox.showerror("准备失败", err, parent=self)
         self.ok = False
         self.destroy()
+
+    def _run_cmd(self, args: list[str], *, cwd: Path | None = None, title: str = "") -> int:
+        """跑子进程并把 stdout/stderr 实时刷到日志。"""
+        if title:
+            self.after(0, lambda t=title: self._set(t))
+        flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        proc = subprocess.Popen(
+            args,
+            cwd=str(cwd) if cwd else None,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            env=env,
+            creationflags=flags,
+        )
+        assert proc.stdout is not None
+        for raw in proc.stdout:
+            line = raw.rstrip("\r\n")
+            if not line:
+                continue
+            # 状态栏显示最近一行（截断），完整进日志
+            short = line if len(line) <= 72 else (line[:69] + "…")
+            self.after(0, lambda L=line, S=short: (self._append(L), self.status.set(S)))
+        return int(proc.wait())
 
     def _run_prepare(self) -> None:
         choice = self.choice
@@ -248,74 +301,118 @@ class PrepareDialog(tk.Toplevel):
         def ui(msg: str) -> None:
             self.after(0, lambda m=msg: self._set(m))
 
-        ui("写入 manager/config.json …")
+        ui("① 写入 manager/config.json …")
         apply_choice_fast(choice)
 
         env_prod = ROOT / "bot" / ".env.prod"
         env_ex = ROOT / "bot" / ".env.example"
         if not env_prod.exists() and env_ex.exists():
-            ui("生成 bot/.env.prod …")
+            ui("② 生成 bot/.env.prod …")
             env_prod.write_text(env_ex.read_text(encoding="utf-8"), encoding="utf-8")
 
         sec = ROOT / "manager" / "secrets.json"
         sec_ex = ROOT / "manager" / "secrets.example.json"
         if not sec.exists() and sec_ex.exists():
-            ui("生成 manager/secrets.json 模板 …")
+            ui("② 生成 manager/secrets.json 模板 …")
             sec.write_text(sec_ex.read_text(encoding="utf-8"), encoding="utf-8")
 
+        # 缺依赖时走 setup_deps（含 SnowLuma / 鸣潮），实时刷日志
+        cfg = load_config()
+        need_setup = False
+        if proto == "snowluma":
+            home0 = Path(str((cfg.get("snowluma") or {}).get("homeDir") or r"D:\SnowLuma"))
+            if not home0.exists():
+                need_setup = True
         if ww:
-            ui("检查早柚 gsuid_core（鸣潮需要）…")
+            core0 = ROOT / "gsuid_core"
+            if not ((core0 / "pyproject.toml").exists() or (core0 / ".git").exists()):
+                need_setup = True
+        bot_venv = ROOT / "bot" / ".venv" / "Scripts" / "python.exe"
+        if not bot_venv.exists():
+            need_setup = True
+
+        setup_ps1 = ROOT / "scripts" / "setup_deps.ps1"
+        if need_setup and setup_ps1.exists():
+            ui("③ 正在安装/更新依赖（需联网，请耐心等待）…")
+            code = self._run_cmd(
+                [
+                    "powershell",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(setup_ps1),
+                ],
+                cwd=ROOT,
+                title="③ 下载依赖中（进度见下方日志）…",
+            )
+            if code != 0:
+                raise RuntimeError(f"依赖安装失败（退出码 {code}），请看上方日志或检查网络/代理。")
+            cfg = load_config()
+        elif ww:
+            ui("③ 检查早柚 gsuid_core（鸣潮需要）…")
             core = ROOT / "gsuid_core"
             ready = (core / "pyproject.toml").exists() or (core / ".git").exists()
             if not ready:
                 ui("克隆 gsuid_core（首次较慢，需联网）…")
                 if core.exists():
                     shutil.rmtree(core)
-                r = subprocess.run(
-                    ["git", "clone", "--depth", "1", "https://github.com/GenshinUID/gsuid_core.git", str(core)],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
+                code = self._run_cmd(
+                    [
+                        "git",
+                        "clone",
+                        "--progress",
+                        "--depth",
+                        "1",
+                        "https://github.com/GenshinUID/gsuid_core.git",
+                        str(core),
+                    ],
+                    title="克隆 gsuid_core…",
                 )
-                if r.returncode != 0:
-                    raise RuntimeError(f"克隆 gsuid_core 失败：{r.stderr or r.stdout}")
+                if code != 0:
+                    raise RuntimeError("克隆 gsuid_core 失败")
                 ui("uv sync gsuid_core …")
-                r2 = subprocess.run(
-                    ["uv", "sync"],
-                    cwd=str(core),
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                )
-                if r2.returncode != 0:
-                    raise RuntimeError(f"uv sync 失败：{r2.stderr or r2.stdout}")
+                code2 = self._run_cmd(["uv", "sync"], cwd=core, title="uv sync …")
+                if code2 != 0:
+                    raise RuntimeError("uv sync 失败")
             else:
                 ui("gsuid_core 已就绪")
         else:
-            ui("未勾选鸣潮，跳过早柚")
+            ui("③ 未勾选鸣潮，跳过早柚")
 
-        bot_venv = ROOT / "bot" / ".venv" / "Scripts" / "python.exe"
-        if not bot_venv.exists():
-            ui("创建 bot/.venv …")
-            subprocess.run(["python", "-m", "venv", str(ROOT / "bot" / ".venv")], check=False)
+        if not (ROOT / "bot" / ".venv" / "Scripts" / "python.exe").exists():
+            ui("④ 创建 bot/.venv …")
+            self._run_cmd(
+                ["python", "-m", "venv", str(ROOT / "bot" / ".venv")],
+                title="创建虚拟环境…",
+            )
             pip = ROOT / "bot" / ".venv" / "Scripts" / "pip.exe"
             if pip.exists():
-                subprocess.run([str(pip), "install", "-e", str(ROOT / "bot")], check=False)
+                self._run_cmd(
+                    [str(pip), "install", "-e", str(ROOT / "bot")],
+                    title="安装 bot 包…",
+                )
 
         cfg = load_config()
         if proto == "snowluma":
-            ui("检查 SnowLuma，并预写已有账号的反向 WS …")
+            ui("⑤ 检查 SnowLuma，并预写已有账号的反向 WS …")
             home = Path(str((cfg.get("snowluma") or {}).get("homeDir") or r"D:\SnowLuma"))
             if not home.exists():
+                # 再试 LOCALAPPDATA
+                alt = Path(os.environ.get("LOCALAPPDATA") or "") / "SnowLuma"
+                if alt.exists():
+                    home = alt
+                    cfg.setdefault("snowluma", {})["homeDir"] = str(home)
+                    save_config(cfg)
+            if not home.exists():
                 raise RuntimeError(
-                    f"未找到 SnowLuma 目录：{home}\n请先安装 SnowLuma，并在 config.json 填写 snowluma.homeDir"
+                    f"未找到 SnowLuma 目录：{home}\n"
+                    "请重新运行安装包/scripts\\setup_deps.ps1，或在 config.json 填写 snowluma.homeDir"
                 )
             n = ensure_snowluma_ws_for_home(home, nonebot_port=int(cfg["ports"]["nonebot"]))
             ui(f"SnowLuma 就绪（已处理 {n} 个 onebot 配置）")
         else:
-            ui("检查 NapCat 目录 …")
+            ui("⑤ 检查 NapCat 目录 …")
             napcat = ROOT / cfg["paths"]["napcat"]
             if not napcat.exists():
                 raise RuntimeError(
@@ -323,7 +420,7 @@ class PrepareDialog(tk.Toplevel):
                 )
             ui("NapCat 目录已找到")
 
-        ui("准备完成")
+        ui("✓ 准备完成，即将进入登录页…")
 
 
 def ensure_snowluma_ws_for_home(home: Path, *, nonebot_port: int = 18080) -> int:
@@ -574,10 +671,10 @@ class Step2LoginDialog:
 
         _clear_master(master)
         master.title("QQ机器人盒子 · 登录")
-        master.geometry("560x520")
         master.resizable(False, False)
         master.configure(bg=COLORS["bg"])
         _style_window(master)
+        center_window(master, 560, 520)
         master.protocol("WM_DELETE_WINDOW", self._cancel)
         _bring_front(master)
 

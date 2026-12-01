@@ -52,13 +52,17 @@ class InstallerApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("QQ机器人盒子 - 安装")
-        self.geometry("560x420")
         self.resizable(False, False)
         self.configure(bg=COLORS["bg"])
         self.install_dir = tk.StringVar(value=str(_default_install_dir()))
         self.status = tk.StringVar(value="选择安装目录后点「开始安装」。")
         self._busy = False
         self._build()
+        self.update_idletasks()
+        w, h = 560, 460
+        x = max(0, (self.winfo_screenwidth() - w) // 2)
+        y = max(0, (self.winfo_screenheight() - h) // 2)
+        self.geometry(f"{w}x{h}+{x}+{y}")
 
     def _build(self) -> None:
         box = tk.Frame(self, bg=COLORS["bg"])
@@ -187,9 +191,12 @@ class InstallerApp(tk.Tk):
 
             setup = target / "scripts" / "setup_deps.ps1"
             if setup.exists():
-                self.after(0, lambda: self._append("运行依赖安装（可能较久，需联网）…"))
+                self.after(0, lambda: self._append("运行依赖安装（需联网，下方会滚动显示进度）…"))
+                self.after(0, lambda: self.status.set("正在下载/安装依赖，请稍候…"))
                 flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
-                r = subprocess.run(
+                env = os.environ.copy()
+                env["PYTHONUNBUFFERED"] = "1"
+                proc = subprocess.Popen(
                     [
                         "powershell",
                         "-NoProfile",
@@ -199,18 +206,25 @@ class InstallerApp(tk.Tk):
                         str(setup),
                     ],
                     cwd=str(target),
-                    capture_output=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
                     text=True,
                     encoding="utf-8",
                     errors="replace",
+                    bufsize=1,
+                    env=env,
                     creationflags=flags,
                 )
-                out = (r.stdout or "")[-800:]
-                err = (r.stderr or "")[-400:]
-                if out:
-                    self.after(0, lambda o=out: self._append(o.strip()))
-                if r.returncode != 0:
-                    self.after(0, lambda e=err: self._append(f"依赖安装告警：{e or r.returncode}"))
+                assert proc.stdout is not None
+                for raw in proc.stdout:
+                    line = raw.rstrip("\r\n")
+                    if line:
+                        short = line if len(line) <= 60 else (line[:57] + "…")
+                        self.after(0, lambda L=line: self._append(L))
+                        self.after(0, lambda S=short: self.status.set(S))
+                code = proc.wait()
+                if code != 0:
+                    self.after(0, lambda c=code: self._append(f"依赖安装告警：退出码 {c}"))
 
             shortcut = target / "scripts" / "create_desktop_shortcut.ps1"
             if shortcut.exists():

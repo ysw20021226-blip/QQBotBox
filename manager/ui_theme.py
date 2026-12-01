@@ -53,6 +53,25 @@ def mono(size: int = 9) -> tuple:
     return (FONT_MONO, size)
 
 
+def center_window(win: tk.Misc, width: int | None = None, height: int | None = None) -> None:
+    """把窗口放到屏幕中央（避免每次出现在左上角）。"""
+    try:
+        win.update_idletasks()  # type: ignore[attr-defined]
+        if width is None or height is None:
+            # geometry 已设时用当前尺寸；否则用请求尺寸
+            w = width or max(int(win.winfo_width()), int(win.winfo_reqwidth()), 1)  # type: ignore[attr-defined]
+            h = height or max(int(win.winfo_height()), int(win.winfo_reqheight()), 1)  # type: ignore[attr-defined]
+        else:
+            w, h = width, height
+        sw = int(win.winfo_screenwidth())  # type: ignore[attr-defined]
+        sh = int(win.winfo_screenheight())  # type: ignore[attr-defined]
+        x = max(0, (sw - w) // 2)
+        y = max(0, (sh - h) // 2)
+        win.geometry(f"{w}x{h}+{x}+{y}")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+
 def _hwnd(win: tk.Misc) -> int:
     try:
         win.update_idletasks()  # type: ignore[attr-defined]
