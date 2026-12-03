@@ -1,4 +1,4 @@
-# Build dist/QQBotBox-Setup.exe with PyInstaller
+﻿# Build dist/QQBotBox-Setup.exe with PyInstaller
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 

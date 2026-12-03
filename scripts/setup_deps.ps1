@@ -1,4 +1,4 @@
-# 一键安装：JM(bot+jmcomic) + 鸣潮(gsuid_core+WutheringWavesUID) + SnowLuma
+﻿# 一键安装：JM(bot+jmcomic) + 鸣潮(gsuid_core+WutheringWavesUID) + SnowLuma
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 

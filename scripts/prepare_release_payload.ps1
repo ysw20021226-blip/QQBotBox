@@ -1,4 +1,4 @@
-# 打一份可公开分发的程序包（不含密钥、本机数据、第三方大目录、AI 桥）
+﻿# 打一份可公开分发的程序包（不含密钥、本机数据、第三方大目录、AI 桥）
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 

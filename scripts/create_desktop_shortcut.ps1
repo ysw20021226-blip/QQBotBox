@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $pyw = Join-Path $Root "bot\.venv\Scripts\pythonw.exe"
 $script = Join-Path $Root "manager\bot_manager.py"
